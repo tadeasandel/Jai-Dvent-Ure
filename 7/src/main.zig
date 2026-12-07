@@ -23,7 +23,7 @@ pub fn main(init: std.process.Init) !void {
     }
 
     const io = init.io;
-    const contents = try Io.Dir.cwd().readFileAlloc(io, "../shovel_map.txt", arena, .unlimited);
+    const contents = try Io.Dir.cwd().readFileAlloc(io, "7/shovel_map.txt", arena, .unlimited);
     var lines = std.mem.splitScalar(u8, contents, '\n');
 
     var lead_map = std.StringHashMap(Lead_Data).init(arena);
@@ -34,9 +34,19 @@ pub fn main(init: std.process.Init) !void {
         var instructions = std.mem.splitScalar(u8, line, ' ');
         const key = instructions.next() orelse continue;
 
-        try lead_map.put(key, .{ .lead_type = .between });
+        var lead_type: Lead_Type = .between;
 
-        std.debug.print("found key {s} and contents\n", .{key});
+        if (std.mem.find(u8, line, "between") != null) {
+            lead_type = .between;
+        } else if (std.mem.find(u8, line, "at") != null) {
+            lead_type = .at;
+        } else if (std.mem.find(u8, line, "from") != null) {
+            lead_type = .offset_of;
+        }
+
+        try lead_map.put(key, .{ .lead_type = lead_type });
+
+        std.debug.print("found key {s} and lead type {s}\n", .{ key, @tagName(lead_type) });
     }
 
     // std.debug.print("found contents {s}\n", .{contents});
