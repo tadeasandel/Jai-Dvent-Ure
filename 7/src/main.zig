@@ -1,6 +1,16 @@
 const std = @import("std");
 const Io = std.Io;
 
+const Lead_Data = struct {
+    lead_type: Lead_Type = .between,
+};
+
+const Lead_Type = enum {
+    between,
+    at,
+    offset_of,
+};
+
 pub fn main(init: std.process.Init) !void {
 
     // This is appropriate for anything that lives as long as the process.
@@ -13,13 +23,23 @@ pub fn main(init: std.process.Init) !void {
     }
 
     const io = init.io;
-    const contents = try Io.Dir.cwd().readFileAlloc(io, "shovel_map.txt", arena, .limited(1024 * 1024));
+    const contents = try Io.Dir.cwd().readFileAlloc(io, "../shovel_map.txt", arena, .unlimited);
+    var lines = std.mem.splitScalar(u8, contents, '\n');
 
-    std.debug.print("found contents {s}\n", .{contents});
+    var lead_map = std.StringHashMap(Lead_Data).init(arena);
 
-    // const contents = try std.Io.Dir.cwd().readFileAlloc(input.io, "shovel_map.txt", allocator, .limited(1024 * 1024));
+    while (lines.next()) |raw_line| {
+        const line = std.mem.trimEnd(u8, raw_line, "\r");
 
-    // In order to do I/O operations need an `Io` instance.
+        var instructions = std.mem.splitScalar(u8, line, ' ');
+        const key = instructions.next() orelse continue;
+
+        try lead_map.put(key, .{ .lead_type = .between });
+
+        std.debug.print("found key {s} and contents\n", .{key});
+    }
+
+    // std.debug.print("found contents {s}\n", .{contents});
 
     // Stdout is for the actual output of your application, for example if you
     // are implementing gzip, then only the compressed bytes should be sent to
