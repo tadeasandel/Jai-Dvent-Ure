@@ -13,12 +13,9 @@ pub fn main(init: std.process.Init) !void {
     }
 
     const io = init.io;
-    var stdout_file_reader: Io.File.Reader = .init(
-        .stdout(),
-        io,
-    );
+    const contents = try Io.Dir.cwd().readFileAlloc(io, "shovel_map.txt", arena, .limited(1024 * 1024));
 
-    // std.debug.print("All your {s} are belong to us.\n", .{"codebase"});
+    std.debug.print("found contents {s}\n", .{contents});
 
     // const contents = try std.Io.Dir.cwd().readFileAlloc(input.io, "shovel_map.txt", allocator, .limited(1024 * 1024));
 
