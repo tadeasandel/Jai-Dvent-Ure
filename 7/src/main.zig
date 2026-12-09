@@ -3,6 +3,8 @@ const Io = std.Io;
 
 const Lead_Data = struct {
     lead_type: Lead_Type = .between,
+    key: []const u8,
+    depends_on: std.ArrayList([]u8) = .empty,
 };
 
 const Lead_Type = enum {
@@ -26,6 +28,7 @@ pub fn main(init: std.process.Init) !void {
     const contents = try Io.Dir.cwd().readFileAlloc(io, "7/shovel_map.txt", arena, .unlimited);
     var lines = std.mem.splitScalar(u8, contents, '\n');
 
+    // TODO - fill this with the info about the lead
     var lead_map = std.StringHashMap(Lead_Data).init(arena);
 
     while (lines.next()) |raw_line| {
@@ -44,9 +47,34 @@ pub fn main(init: std.process.Init) !void {
             lead_type = .offset_of;
         }
 
-        try lead_map.put(key, .{ .lead_type = lead_type });
+        // TODO - fill what this depends on
+
+        try lead_map.put(key, .{ .lead_type = lead_type, .key = key });
 
         std.debug.print("found key {s} and lead type {s}\n", .{ key, @tagName(lead_type) });
+    }
+
+    var ordered_dependency_leads: std.ArrayList(Lead_Data) = .empty;
+
+    var lead_iterator = lead_map.iterator();
+    while (lead_iterator.next()) |entry| {
+        // const key = entry.key_ptr.*;
+        const value = entry.value_ptr.*;
+
+        // If it does not depend on anything we are good
+        // but we should set it to max number
+        var depend_index: usize = std.math.maxInt(usize);
+        for (value.depends_on.items) |depend_value| {
+            for (ordered_dependency_leads.items, 0..) |dependency_lead, lowest_index| {
+                if (std.mem.eql(u8, dependency_lead.key, depend_value)) {
+                    depend_index = @min(lowest_index, depend_index);
+                    break;
+                }
+            }
+        }
+
+        depend_index = @min(depend_index, ordered_dependency_leads.items.len);
+        try ordered_dependency_leads.insert(arena, depend_index, value);
     }
 
     // std.debug.print("found contents {s}\n", .{contents});
