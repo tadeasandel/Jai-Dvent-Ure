@@ -1,10 +1,16 @@
 const std = @import("std");
 const Io = std.Io;
 
+const Coordinates = struct {
+    x: i32 = 0,
+    y: i32 = 0,
+};
+
 const Lead_Data = struct {
     lead_type: Lead_Type = .between,
     key: []const u8,
     depends_on: std.ArrayList([]u8) = .empty,
+    related_coordinates: Coordinates = .{ .x = 0, .y = 0 },
 };
 
 const Lead_Type = enum {
@@ -34,24 +40,43 @@ pub fn main(init: std.process.Init) !void {
     while (lines.next()) |raw_line| {
         const line = std.mem.trimEnd(u8, raw_line, "\r");
 
-        var instructions = std.mem.splitScalar(u8, line, ' ');
-        const key = instructions.next() orelse continue;
+        var instructions_array: std.ArrayList([]const u8) = .empty;
+
+        var instructions = std.mem.tokenizeScalar(u8, line, ' ');
+        while (instructions.next()) |field| {
+            try instructions_array.append(arena, field);
+        }
+
+        const key = instructions_array.items[0];
 
         var lead_type: Lead_Type = .between;
+
+        var lead_data: Lead_Data = .{ .lead_type = Lead_Type.at, .key = key };
 
         if (std.mem.find(u8, line, "between") != null) {
             lead_type = .between;
         } else if (std.mem.find(u8, line, "at") != null) {
             lead_type = .at;
+            const coordinate_data = instructions_array.items[instructions_array.items.len - 1];
+            var coordinates = std.mem.splitScalar(u8, coordinate_data, ',');
+            var coordinates_array: std.ArrayList([]const u8) = .empty;
+            while (coordinates.next()) |field| {
+                try coordinates_array.append(arena, field);
+            }
+
+            const x: i32 = try std.fmt.parseInt(i32, coordinates_array.items[0], 10);
+            const y: i32 = try std.fmt.parseInt(i32, coordinates_array.items[1], 10);
+            lead_data.related_coordinates.x = x;
+            lead_data.related_coordinates.y = y;
         } else if (std.mem.find(u8, line, "from") != null) {
             lead_type = .offset_of;
         }
 
         // TODO - fill what this depends on
 
-        try lead_map.put(key, .{ .lead_type = lead_type, .key = key });
+        try lead_map.put(key, lead_data);
 
-        std.debug.print("found key {s} and lead type {s}\n", .{ key, @tagName(lead_type) });
+        std.debug.print("found key {s} and lead type {s}, known coords [{d},{d}]\n", .{ key, @tagName(lead_type), lead_data.related_coordinates.x, lead_data.related_coordinates.y });
     }
 
     var ordered_dependency_leads: std.ArrayList(Lead_Data) = .empty;
